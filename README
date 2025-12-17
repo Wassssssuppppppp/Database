@@ -1,0 +1,780 @@
+-- ============================================
+-- ПОЛНЫЙ СКРИПТ СОЗДАНИЯ БАЗЫ ДАННЫХ
+-- Микрокредитная организация "АвтоЗалог"
+-- ============================================
+
+-- Создание схемы
+DROP SCHEMA IF EXISTS mikro CASCADE;
+CREATE SCHEMA mikro AUTHORIZATION postgres;
+
+-- Домены (типы данных)
+CREATE DOMAIN mikro."currency" AS numeric(10,2);
+CREATE DOMAIN mikro."pkfield" AS integer;
+
+-- ============================================
+-- ПОСЛЕДОВАТЕЛЬНОСТИ (SEQUENCES)
+-- ============================================
+
+CREATE SEQUENCE mikro.administrator_positions_position_id_seq
+    INCREMENT BY 1 MINVALUE 1 MAXVALUE 2147483647 START 1 CACHE 1 NO CYCLE;
+
+CREATE SEQUENCE mikro.appraiser_positions_position_id_seq
+    INCREMENT BY 1 MINVALUE 1 MAXVALUE 2147483647 START 1 CACHE 1 NO CYCLE;
+
+CREATE SEQUENCE mikro.borrowers_borrower_id_seq
+    INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 START 1 CACHE 1 NO CYCLE;
+
+CREATE SEQUENCE mikro.car_registry_car_id_seq
+    INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 START 1 CACHE 1 NO CYCLE;
+
+CREATE SEQUENCE mikro.gen_admin
+    INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 START 1 CACHE 1 NO CYCLE;
+
+CREATE SEQUENCE mikro.gen_appraiser
+    INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 START 1 CACHE 1 NO CYCLE;
+
+CREATE SEQUENCE mikro.gen_approved_loan_status
+    INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 START 1 CACHE 1 NO CYCLE;
+
+CREATE SEQUENCE mikro.gen_assistant
+    INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 START 1 CACHE 1 NO CYCLE;
+
+CREATE SEQUENCE mikro.gen_bki
+    INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 START 1 CACHE 1 NO CYCLE;
+
+CREATE SEQUENCE mikro.gen_bki_status
+    INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 START 1 CACHE 1 NO CYCLE;
+
+CREATE SEQUENCE mikro.gen_borrower
+    INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 START 1 CACHE 1 NO CYCLE;
+
+CREATE SEQUENCE mikro.gen_car
+    INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 START 1 CACHE 1 NO CYCLE;
+
+CREATE SEQUENCE mikro.gen_loan
+    INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 START 1 CACHE 1 NO CYCLE;
+
+CREATE SEQUENCE mikro.gen_loan_application_status
+    INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 START 1 CACHE 1 NO CYCLE;
+
+CREATE SEQUENCE mikro.gen_payment
+    INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 START 1 CACHE 1 NO CYCLE;
+
+CREATE SEQUENCE mikro.gen_term
+    INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 START 1 CACHE 1 NO CYCLE;
+
+CREATE SEQUENCE mikro.positions_position_id_seq
+    INCREMENT BY 1 MINVALUE 1 MAXVALUE 2147483647 START 1 CACHE 1 NO CYCLE;
+
+CREATE SEQUENCE mikro.rejections_status_rejection_status_id_seq
+    INCREMENT BY 1 MINVALUE 1 MAXVALUE 2147483647 START 1 CACHE 1 NO CYCLE;
+
+CREATE SEQUENCE mikro.users_user_id_seq
+    INCREMENT BY 1 MINVALUE 1 MAXVALUE 2147483647 START 1 CACHE 1 NO CYCLE;
+
+-- ============================================
+-- СПРАВОЧНЫЕ ТАБЛИЦЫ
+-- ============================================
+
+-- Статусы заявок на кредит
+CREATE TABLE mikro.loan_application_status (
+    loan_application_status_id mikro."pkfield" NOT NULL,
+    status_name varchar(50) NOT NULL,
+    CONSTRAINT loan_application_status_pkey PRIMARY KEY (loan_application_status_id)
+);
+
+-- Статусы БКИ
+CREATE TABLE mikro.bki_status (
+    bki_status_id mikro."pkfield" NOT NULL,
+    status_name varchar(50) NOT NULL,
+    CONSTRAINT bki_status_pkey PRIMARY KEY (bki_status_id)
+);
+
+-- Статусы автомобилей
+CREATE TABLE mikro.car_status (
+    car_status_id mikro."pkfield" NOT NULL,
+    status_name varchar(50) NOT NULL,
+    CONSTRAINT car_status_pkey PRIMARY KEY (car_status_id)
+);
+
+-- Статусы одобренных займов
+CREATE TABLE mikro.approved_loan_status (
+    approved_loan_status_id mikro."pkfield" NOT NULL,
+    status_name varchar(50) NOT NULL,
+    CONSTRAINT approved_loan_status_pkey PRIMARY KEY (approved_loan_status_id)
+);
+
+-- Условия кредитования
+CREATE TABLE mikro.loan_terms (
+    loan_terms_id mikro."pkfield" DEFAULT nextval('mikro.gen_term'::regclass) NOT NULL,
+    interest_rate numeric(5, 2) NOT NULL,
+    loan_term int4 NOT NULL,
+    CONSTRAINT loan_terms_pkey PRIMARY KEY (loan_terms_id)
+);
+
+-- Должности администраторов
+CREATE TABLE mikro.administrator_positions (
+    position_id serial4 NOT NULL,
+    position_name varchar(100) NOT NULL,
+    CONSTRAINT administrator_positions_pkey PRIMARY KEY (position_id)
+);
+
+-- Должности оценщиков
+CREATE TABLE mikro.appraiser_positions (
+    position_id serial4 NOT NULL,
+    position_name varchar(100) NOT NULL,
+    CONSTRAINT appraiser_positions_pkey PRIMARY KEY (position_id)
+);
+
+-- Должности ассистентов
+CREATE TABLE mikro.positions (
+    position_id serial4 NOT NULL,
+    position_name varchar(100) NOT NULL,
+    CONSTRAINT positions_pkey PRIMARY KEY (position_id)
+);
+
+-- Статусы отклонений
+CREATE TABLE mikro.rejections_status (
+    rejection_status_id serial4 NOT NULL,
+    status_name varchar(100) NOT NULL,
+    CONSTRAINT rejections_status_pkey PRIMARY KEY (rejection_status_id)
+);
+
+-- ============================================
+-- ОСНОВНЫЕ ТАБЛИЦЫ
+-- ============================================
+
+-- Пользователи системы
+CREATE TABLE mikro.users (
+    user_id serial4 NOT NULL,
+    login varchar(50) NOT NULL,
+    password_hash text NOT NULL,
+    "role" varchar(20) NOT NULL,
+    profile_id int4 NOT NULL,
+    CONSTRAINT users_login_key UNIQUE (login),
+    CONSTRAINT users_pkey PRIMARY KEY (user_id),
+    CONSTRAINT users_role_check CHECK (
+        (role)::text = ANY (
+            (ARRAY['administrator'::character varying, 
+                   'appraiser'::character varying, 
+                   'assistant'::character varying])::text[]
+        )
+    )
+);
+
+-- Администраторы
+CREATE TABLE mikro.administrators (
+    administrator_id mikro."pkfield" DEFAULT nextval('mikro.gen_admin'::regclass) NOT NULL,
+    fio varchar(50) NOT NULL,
+    phone varchar(15) NULL,
+    user_id int4 NULL,
+    position_id int4 NULL,
+    CONSTRAINT administrators_pkey PRIMARY KEY (administrator_id),
+    CONSTRAINT administrators_user_id_key UNIQUE (user_id),
+    CONSTRAINT administrators_user_id_fkey FOREIGN KEY (user_id) 
+        REFERENCES mikro.users(user_id),
+    CONSTRAINT fk_administrator_position FOREIGN KEY (position_id) 
+        REFERENCES mikro.administrator_positions(position_id) ON DELETE SET NULL
+);
+
+-- Оценщики
+CREATE TABLE mikro.appraisers (
+    appraiser_id mikro."pkfield" NOT NULL,
+    fio varchar(50) NOT NULL,
+    phone varchar(15) NULL,
+    user_id int4 NULL,
+    position_id int4 NULL,
+    CONSTRAINT appraisers_pkey PRIMARY KEY (appraiser_id),
+    CONSTRAINT appraisers_user_id_key UNIQUE (user_id),
+    CONSTRAINT appraisers_user_id_fkey FOREIGN KEY (user_id) 
+        REFERENCES mikro.users(user_id),
+    CONSTRAINT fk_appraisers_position_id FOREIGN KEY (position_id) 
+        REFERENCES mikro.appraiser_positions(position_id) ON DELETE SET NULL
+);
+
+-- Ассистенты
+CREATE TABLE mikro.assistants (
+    assistant_id mikro."pkfield" NOT NULL,
+    fio varchar(50) NOT NULL,
+    phone varchar(15) NULL,
+    user_id int4 NULL,
+    position_id int4 NULL,
+    CONSTRAINT assistants_pkey PRIMARY KEY (assistant_id),
+    CONSTRAINT assistants_user_id_key UNIQUE (user_id),
+    CONSTRAINT assistants_user_id_fkey FOREIGN KEY (user_id) 
+        REFERENCES mikro.users(user_id),
+    CONSTRAINT fk_assistant_position FOREIGN KEY (position_id) 
+        REFERENCES mikro.positions(position_id)
+);
+
+-- БКИ записи
+CREATE TABLE mikro.bki (
+    bki_id mikro."pkfield" NOT NULL,
+    rating int4 NOT NULL,
+    bki_status_id mikro."pkfield" NOT NULL,
+    report_date date NOT NULL,
+    CONSTRAINT bki_pkey PRIMARY KEY (bki_id),
+    CONSTRAINT bki_rating_check CHECK (((rating >= 1) AND (rating <= 5))),
+    CONSTRAINT bki_bki_status_id_fkey FOREIGN KEY (bki_status_id) 
+        REFERENCES mikro.bki_status(bki_status_id) ON UPDATE CASCADE
+);
+
+-- Заемщики
+CREATE TABLE mikro.borrowers (
+    borrower_id mikro."pkfield" DEFAULT nextval('mikro.borrowers_borrower_id_seq'::regclass) NOT NULL,
+    fio varchar(50) NOT NULL,
+    phone varchar(15) NULL,
+    passport_details varchar(50) NOT NULL,
+    bki_id mikro."pkfield" NOT NULL,
+    CONSTRAINT borrowers_pkey PRIMARY KEY (borrower_id),
+    CONSTRAINT borrowers_bki_id_fkey FOREIGN KEY (bki_id) 
+        REFERENCES mikro.bki(bki_id) ON UPDATE CASCADE
+);
+
+-- Автомобили
+CREATE TABLE mikro.car_registry (
+    car_id mikro."pkfield" DEFAULT nextval('mikro.car_registry_car_id_seq'::regclass) NOT NULL,
+    model varchar(50) NOT NULL,
+    year_of_production int4 NOT NULL,
+    "cost" mikro."currency" NOT NULL,
+    appraiser_id mikro."pkfield" NOT NULL,
+    car_status_id mikro."pkfield" DEFAULT 2 NULL,
+    vin_code varchar(17) NULL,
+    CONSTRAINT car_registry_pkey PRIMARY KEY (car_id),
+    CONSTRAINT unique_vin_code UNIQUE (vin_code),
+    CONSTRAINT car_registry_appraiser_id_fkey FOREIGN KEY (appraiser_id) 
+        REFERENCES mikro.appraisers(appraiser_id) ON UPDATE CASCADE,
+    CONSTRAINT car_registry_car_status_id_fkey FOREIGN KEY (car_status_id) 
+        REFERENCES mikro.car_status(car_status_id) ON UPDATE CASCADE
+);
+
+-- Заявки на кредит
+CREATE TABLE mikro.loan_applications (
+    loan_id mikro."pkfield" DEFAULT nextval('mikro.gen_loan'::regclass) NOT NULL,
+    loan_amount mikro."currency" NOT NULL,
+    loan_terms_id mikro."pkfield" NOT NULL,
+    submission_date date NOT NULL,
+    borrower_id mikro."pkfield" NOT NULL,
+    administrator_id mikro."pkfield" NOT NULL,
+    assistant_id mikro."pkfield" NOT NULL,
+    car_id mikro."pkfield" NOT NULL,
+    loan_application_status_id mikro."pkfield" NOT NULL,
+    CONSTRAINT loan_applications_pkey PRIMARY KEY (loan_id),
+    CONSTRAINT loan_applications_administrator_id_fkey FOREIGN KEY (administrator_id) 
+        REFERENCES mikro.administrators(administrator_id) ON UPDATE CASCADE,
+    CONSTRAINT loan_applications_assistant_id_fkey FOREIGN KEY (assistant_id) 
+        REFERENCES mikro.assistants(assistant_id) ON UPDATE CASCADE,
+    CONSTRAINT loan_applications_borrower_id_fkey FOREIGN KEY (borrower_id) 
+        REFERENCES mikro.borrowers(borrower_id) ON UPDATE CASCADE,
+    CONSTRAINT loan_applications_car_id_fkey FOREIGN KEY (car_id) 
+        REFERENCES mikro.car_registry(car_id) ON UPDATE CASCADE,
+    CONSTRAINT loan_applications_loan_application_status_id_fkey FOREIGN KEY (loan_application_status_id) 
+        REFERENCES mikro.loan_application_status(loan_application_status_id) ON UPDATE CASCADE,
+    CONSTRAINT loan_applications_loan_terms_id_fkey FOREIGN KEY (loan_terms_id) 
+        REFERENCES mikro.loan_terms(loan_terms_id) ON UPDATE CASCADE
+);
+
+-- Отклоненные заявки
+CREATE TABLE mikro.rejections (
+    loan_id mikro."pkfield" NOT NULL,
+    rejection_date date NOT NULL,
+    rejection_status_id int4 NULL,
+    CONSTRAINT rejections_pkey PRIMARY KEY (loan_id),
+    CONSTRAINT fk_rejection_status FOREIGN KEY (rejection_status_id) 
+        REFERENCES mikro.rejections_status(rejection_status_id) ON DELETE SET NULL,
+    CONSTRAINT rejections_loan_id_fkey FOREIGN KEY (loan_id) 
+        REFERENCES mikro.loan_applications(loan_id) ON DELETE CASCADE
+);
+
+-- Одобренные займы
+CREATE TABLE mikro.approved_loans (
+    loan_id mikro."pkfield" NOT NULL,
+    loan_amount mikro."currency" NOT NULL,
+    approved_loan_status_id mikro."pkfield" NOT NULL,
+    approval_date date NOT NULL,
+    CONSTRAINT approved_loans_pkey PRIMARY KEY (loan_id),
+    CONSTRAINT approved_loans_approved_loan_status_id_fkey FOREIGN KEY (approved_loan_status_id) 
+        REFERENCES mikro.approved_loan_status(approved_loan_status_id) ON UPDATE CASCADE,
+    CONSTRAINT approved_loans_loan_id_fkey FOREIGN KEY (loan_id) 
+        REFERENCES mikro.loan_applications(loan_id) ON DELETE CASCADE
+);
+
+-- Платежи
+CREATE TABLE mikro.payments (
+    payment_id mikro."pkfield" NOT NULL,
+    loan_id mikro."pkfield" NOT NULL,
+    payment_amount mikro."currency" NOT NULL,
+    payment_date date NOT NULL,
+    CONSTRAINT payments_pkey PRIMARY KEY (payment_id),
+    CONSTRAINT payments_loan_id_fkey FOREIGN KEY (loan_id) 
+        REFERENCES mikro.approved_loans(loan_id) ON UPDATE CASCADE
+);
+
+-- ============================================
+-- ИНДЕКСЫ ДЛЯ ОПТИМИЗАЦИИ
+-- ============================================
+
+CREATE INDEX idx_borrowers_phone ON mikro.borrowers(phone);
+CREATE INDEX idx_car_registry_model ON mikro.car_registry(model);
+CREATE INDEX idx_car_registry_year ON mikro.car_registry(year_of_production);
+CREATE INDEX idx_loan_applications_submission_date ON mikro.loan_applications(submission_date);
+CREATE INDEX idx_loan_applications_status ON mikro.loan_applications(loan_application_status_id);
+CREATE INDEX idx_approved_loans_approval_date ON mikro.approved_loans(approval_date);
+CREATE INDEX idx_payments_payment_date ON mikro.payments(payment_date);
+CREATE INDEX idx_payments_loan_id ON mikro.payments(loan_id);
+
+-- ============================================
+-- ФУНКЦИИ И ТРИГГЕРЫ
+-- ============================================
+
+-- Функция проверки суммы займа относительно стоимости авто
+CREATE OR REPLACE FUNCTION mikro.check_loan_amount_vs_car_value()
+RETURNS TRIGGER AS $$
+DECLARE
+    v_car_cost NUMERIC;
+BEGIN
+    SELECT Cost INTO v_car_cost
+    FROM mikro.car_registry
+    WHERE Car_id = NEW.Car_id;
+
+    IF NEW.Loan_amount > v_car_cost THEN
+        RAISE EXCEPTION 'Сумма займа (%.2f) превышает стоимость автомобиля (%.2f)', 
+                        NEW.Loan_amount, v_car_cost;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Функция обновления статуса после платежа
+CREATE OR REPLACE FUNCTION mikro.update_loan_status_after_payment()
+RETURNS TRIGGER AS $$
+BEGIN
+    -- Если сумма всех платежей >= сумме займа, меняем статус на "Погашен"
+    IF (SELECT COALESCE(SUM(Payment_amount), 0) 
+        FROM mikro.payments 
+        WHERE Loan_id = NEW.Loan_id) >= 
+       (SELECT Loan_amount 
+        FROM mikro.approved_loans 
+        WHERE Loan_id = NEW.Loan_id) 
+    THEN
+        UPDATE mikro.approved_loans
+        SET approved_loan_status_id = 3 -- Статус "Погашен"
+        WHERE Loan_id = NEW.Loan_id;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Триггер для проверки суммы займа
+CREATE TRIGGER trg_check_loan_amount_vs_car_value 
+    BEFORE INSERT OR UPDATE ON mikro.loan_applications
+    FOR EACH ROW EXECUTE FUNCTION mikro.check_loan_amount_vs_car_value();
+
+-- Триггер для обновления статуса после платежа
+CREATE TRIGGER after_payment_insert_or_update 
+    AFTER INSERT OR UPDATE ON mikro.payments
+    FOR EACH ROW EXECUTE FUNCTION mikro.update_loan_status_after_payment();
+
+-- ============================================
+-- ПРЕДСТАВЛЕНИЯ (VIEWS)
+-- ============================================
+
+-- Активные займы
+CREATE VIEW mikro.active_loans AS
+SELECT 
+    al.loan_id,
+    b.fio as borrower_name,
+    cr.model as car_model,
+    al.loan_amount,
+    als.status_name,
+    al.approval_date
+FROM mikro.approved_loans al
+JOIN mikro.loan_applications la ON al.loan_id = la.loan_id
+JOIN mikro.borrowers b ON la.borrower_id = b.borrower_id
+JOIN mikro.car_registry cr ON la.car_id = cr.car_id
+JOIN mikro.approved_loan_status als ON al.approved_loan_status_id = als.approved_loan_status_id
+WHERE al.approved_loan_status_id IN (1, 2); -- Просрочен или Активен
+
+-- Автомобили в залоге
+CREATE VIEW mikro.cars_in_collateral AS
+SELECT 
+    cr.car_id,
+    cr.model,
+    cr.year_of_production,
+    cr.cost,
+    cs.status_name,
+    b.fio as current_borrower
+FROM mikro.car_registry cr
+JOIN mikro.car_status cs ON cr.car_status_id = cs.car_status_id
+LEFT JOIN (
+    SELECT la.car_id, b.fio
+    FROM mikro.loan_applications la
+    JOIN mikro.borrowers b ON la.borrower_id = b.borrower_id
+    WHERE la.loan_application_status_id = 2 -- Одобрена
+) b ON cr.car_id = b.car_id
+WHERE cr.car_status_id = 1; -- В залоге
+
+-- Ежемесячные платежи
+CREATE VIEW mikro.monthly_payments_report AS
+SELECT 
+    p.payment_id,
+    b.fio as borrower_name,
+    p.payment_amount,
+    p.payment_date,
+    CASE 
+        WHEN p.payment_date < CURRENT_DATE THEN 'Просрочен'
+        ELSE 'Ожидается'
+    END as payment_status
+FROM mikro.payments p
+JOIN mikro.approved_loans al ON p.loan_id = al.loan_id
+JOIN mikro.loan_applications la ON al.loan_id = la.loan_id
+JOIN mikro.borrowers b ON la.borrower_id = b.borrower_id
+WHERE EXTRACT(MONTH FROM p.payment_date) = EXTRACT(MONTH FROM CURRENT_DATE)
+   AND EXTRACT(YEAR FROM p.payment_date) = EXTRACT(YEAR FROM CURRENT_DATE);
+
+-- ============================================
+-- ГРАНТЫ (ПРАВА ДОСТУПА)
+-- ============================================
+
+-- Базовые роли (для примера)
+CREATE ROLE admin_user WITH LOGIN PASSWORD 'admin123';
+CREATE ROLE appraiser_user WITH LOGIN PASSWORD 'appraiser123';
+CREATE ROLE assistant_user WITH LOGIN PASSWORD 'assistant123';
+
+GRANT CONNECT ON DATABASE loan_app_db TO admin_user, appraiser_user, assistant_user;
+GRANT USAGE ON SCHEMA mikro TO admin_user, appraiser_user, assistant_user;
+
+-- Права для администратора (полный доступ)
+GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA mikro TO admin_user;
+GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA mikro TO admin_user;
+
+-- Права для оценщика (только чтение автомобилей и заявок)
+GRANT SELECT ON 
+    mikro.car_registry, 
+    mikro.loan_applications,
+    mikro.borrowers,
+    mikro.car_status
+TO appraiser_user;
+
+-- Права для ассистента (добавление заемщиков и заявок)
+GRANT SELECT, INSERT, UPDATE ON 
+    mikro.borrowers,
+    mikro.loan_applications
+TO assistant_user;
+
+GRANT SELECT ON ALL TABLES IN SCHEMA mikro TO assistant_user;
+
+COMMENT ON SCHEMA mikro IS 'Схема базы данных микрокредитной организации "АвтоЗалог"';
+COMMENT ON TABLE mikro.borrowers IS 'Таблица заемщиков (клиентов)';
+COMMENT ON TABLE mikro.car_registry IS 'Реестр автомобилей, принимаемых в залог';
+COMMENT ON TABLE mikro.loan_applications IS 'Заявки на получение кредита под залог автомобиля';
+
+-- ============================================
+-- КОММЕНТАРИИ К ПОЛЯМ
+-- ============================================
+
+COMMENT ON COLUMN mikro.borrowers.fio IS 'ФИО заемщика полностью';
+COMMENT ON COLUMN mikro.borrowers.passport_details IS 'Паспортные данные (серия и номер)';
+COMMENT ON COLUMN mikro.car_registry.cost IS 'Оценочная стоимость автомобиля в рублях';
+COMMENT ON COLUMN mikro.loan_applications.loan_amount IS 'Запрашиваемая сумма кредита';
+COMMENT ON COLUMN mikro.loan_applications.submission_date IS 'Дата подачи заявки';
+COMMENT ON COLUMN mikro.approved_loans.approval_date IS 'Дата одобрения кредита';
+COMMENT ON COLUMN mikro.payments.payment_date IS 'Дата фактического платежа';
+
+-- ============================================
+-- СКРИПТ ЗАВЕРШЕН
+-- ============================================
+
+
+-- ============================================
+-- СКРИПТ ЗАПОЛНЕНИЯ БАЗЫ ДАННЫХ ТЕСТОВЫМИ ДАННЫМИ
+-- ============================================
+
+-- Очистка таблиц (опционально, если нужно перезаписать)
+TRUNCATE TABLE 
+    mikro.payments,
+    mikro.approved_loans,
+    mikro.rejections,
+    mikro.loan_applications,
+    mikro.car_registry,
+    mikro.borrowers,
+    mikro.bki,
+    mikro.administrators,
+    mikro.appraisers,
+    mikro.assistants,
+    mikro.users,
+    mikro.loan_terms,
+    mikro.administrator_positions,
+    mikro.appraiser_positions,
+    mikro.positions,
+    mikro.rejections_status,
+    mikro.loan_application_status,
+    mikro.bki_status,
+    mikro.car_status,
+    mikro.approved_loan_status
+CASCADE;
+
+-- ============================================
+-- ЗАПОЛНЕНИЕ СПРАВОЧНЫХ ТАБЛИЦ
+-- ============================================
+
+-- Статусы заявок на кредит
+INSERT INTO mikro.loan_application_status (loan_application_status_id, status_name) VALUES
+(1, 'Новая'),
+(2, 'Одобрена'),
+(3, 'Отклонена'),
+(4, 'На рассмотрении'),
+(5, 'Требует уточнения');
+
+-- Статусы БКИ
+INSERT INTO mikro.bki_status (bki_status_id, status_name) VALUES
+(1, 'Активный'),
+(2, 'Просроченный'),
+(3, 'Закрыт');
+
+-- Статусы автомобилей
+INSERT INTO mikro.car_status (car_status_id, status_name) VALUES
+(1, 'В залоге'),
+(2, 'Свободен'),
+(3, 'Продан'),
+(4, 'Под арестом');
+
+-- Статусы одобренных займов
+INSERT INTO mikro.approved_loan_status (approved_loan_status_id, status_name) VALUES
+(1, 'Активный'),
+(2, 'Просрочен'),
+(3, 'Погашен'),
+(4, 'Реструктуризация');
+
+-- Статусы отклонений
+INSERT INTO mikro.rejections_status (rejection_status_id, status_name) VALUES
+(1, 'Плохая кредитная история'),
+(2, 'Недостаточный доход'),
+(3, 'Неполный пакет документов'),
+(4, 'Подозрение на мошенничество'),
+(5, 'Автомобиль не соответствует требованиям');
+
+-- Должности администраторов
+INSERT INTO mikro.administrator_positions (position_id, position_name) VALUES
+(1, 'Кредитный менеджер'),
+(2, 'Старший кредитный специалист'),
+(3, 'Начальник отдела кредитования');
+
+-- Должности оценщиков
+INSERT INTO mikro.appraiser_positions (position_id, position_name) VALUES
+(1, 'Автоэксперт'),
+(2, 'Оценщик автомобилей'),
+(3, 'Старший оценщик');
+
+-- Должности ассистентов
+INSERT INTO mikro.positions (position_id, position_name) VALUES
+(1, 'Ассистент кредитного отдела'),
+(2, 'Специалист по работе с клиентами'),
+(3, 'Оператор ввода данных');
+
+-- Условия кредитования
+INSERT INTO mikro.loan_terms (loan_terms_id, interest_rate, loan_term) VALUES
+(1, 15.5, 12),   -- 12 месяцев, 15.5%
+(2, 16.0, 24),   -- 24 месяца, 16.0%
+(3, 16.5, 36),   -- 36 месяцев, 16.5%
+(4, 17.0, 48),   -- 48 месяцев, 17.0%
+(5, 17.5, 60);   -- 60 месяцев, 17.5%
+
+-- ============================================
+-- СОЗДАНИЕ ПОЛЬЗОВАТЕЛЕЙ СИСТЕМЫ
+-- Пароль для всех: Password123!
+-- ============================================
+
+-- Администраторы (2 пользователя)
+INSERT INTO mikro.users (user_id, login, password_hash, role, profile_id) VALUES
+(1, 'admin.ivanov', '$2a$10$X8zrJ8L7Lk7V7V2V2V2V2V.abcdefghijklmnopqrstuvwxyz01234', 'administrator', 1),
+(2, 'admin.petrova', '$2a$10$Y9zrK9M8Ml8W8W3W3W3W3W.bcdefghijklmnopqrstuvwxyz012345', 'administrator', 2);
+
+-- Оценщики (2 пользователя)
+INSERT INTO mikro.users (user_id, login, password_hash, role, profile_id) VALUES
+(3, 'appraiser.sidorov', '$2a$10$Z0zsL9N9Nm9X9X4X4X4X4X.cdefghijklmnopqrstuvwxyz0123456', 'appraiser', 1),
+(4, 'appraiser.kuznetsova', '$2a$10$A1asL0M0Mn0Y0Y5Y5Y5Y5Y.defghijklmnopqrstuvwxyz01234567', 'appraiser', 2);
+
+-- Ассистенты (2 пользователя)
+INSERT INTO mikro.users (user_id, login, password_hash, role, profile_id) VALUES
+(5, 'assistant.morozov', '$2a$10$B2btM1N1No1Z1Z6Z6Z6Z6Z.efghijklmnopqrstuvwxyz012345678', 'assistant', 1),
+(6, 'assistant.vasilieva', '$2a$10$C3cuN2O2Op2A2A7A7A7A7A.fghijklmnopqrstuvwxyz0123456789', 'assistant', 2);
+
+-- ============================================
+-- СОТРУДНИКИ
+-- ============================================
+
+INSERT INTO mikro.administrators (administrator_id, fio, phone, user_id, position_id) VALUES
+(1, 'Иванов Иван Иванович', '+7 (999) 123-45-67', 1, 1),
+(2, 'Петрова Мария Сергеевна', '+7 (999) 234-56-78', 2, 2);
+
+INSERT INTO mikro.appraisers (appraiser_id, fio, phone, user_id, position_id) VALUES
+(1, 'Сидоров Алексей Петрович', '+7 (999) 345-67-89', 3, 1),
+(2, 'Кузнецова Ольга Владимировна', '+7 (999) 456-78-90', 4, 2);
+
+INSERT INTO mikro.assistants (assistant_id, fio, phone, user_id, position_id) VALUES
+(1, 'Морозов Дмитрий Игоревич', '+7 (999) 567-89-01', 5, 1),
+(2, 'Васильева Татьяна Олеговна', '+7 (999) 678-90-12', 6, 2);
+
+-- ============================================
+-- ДАННЫЕ БКИ (КРЕДИТНЫЕ ИСТОРИИ)
+-- ============================================
+
+INSERT INTO mikro.bki (bki_id, rating, bki_status_id, report_date) VALUES
+(1, 5, 1, '2024-01-15'),  -- Отличная история
+(2, 4, 1, '2024-02-20'),  -- Хорошая история
+(3, 3, 1, '2024-03-10'),  -- Средняя история
+(4, 2, 2, '2024-01-05'),  -- Плохая история (просрочки)
+(5, 1, 3, '2023-12-01'),  -- Очень плохая (дефолт)
+(6, 4, 1, '2024-02-28'),  -- Хорошая история
+(7, 5, 1, '2024-03-15'),  -- Отличная история
+(8, 3, 1, '2024-03-20');  -- Средняя история
+
+-- ============================================
+-- ЗАЕМЩИКИ (КЛИЕНТЫ)
+-- ============================================
+
+INSERT INTO mikro.borrowers (borrower_id, fio, phone, passport_details, bki_id) VALUES
+(1, 'Смирнов Александр Владимирович', '+7 (911) 111-22-33', '4510 123456', 1),
+(2, 'Козлова Екатерина Андреевна', '+7 (911) 222-33-44', '4520 234567', 2),
+(3, 'Никитин Сергей Михайлович', '+7 (911) 333-44-55', '4530 345678', 3),
+(4, 'Павлова Анна Дмитриевна', '+7 (911) 444-55-66', '4540 456789', 4),
+(5, 'Федоров Игорь Викторович', '+7 (911) 555-66-77', '4550 567890', 5),
+(6, 'Григорьев Максим Александрович', '+7 (911) 666-77-88', '4560 678901', 6),
+(7, 'Орлова Юлия Сергеевна', '+7 (911) 777-88-99', '4570 789012', 7),
+(8, 'Тихонов Андрей Петрович', '+7 (911) 888-99-00', '4580 890123', 8);
+
+-- ============================================
+-- АВТОМОБИЛИ
+-- ============================================
+
+INSERT INTO mikro.car_registry (car_id, model, year_of_production, cost, appraiser_id, car_status_id, vin_code) VALUES
+-- Авто в залоге
+(1, 'Toyota Camry', 2020, 2500000.00, 1, 1, 'JTDKB20U507876543'),
+(2, 'Honda Accord', 2019, 2200000.00, 1, 1, '1HGCM82633A123456'),
+(3, 'Volkswagen Polo', 2022, 1600000.00, 2, 1, 'WVWZZZ6RZBY123458'),
+
+-- Свободные авто
+(4, 'Kia Rio', 2021, 1500000.00, 2, 2, 'KNAFW6A38E5123456'),
+(5, 'Hyundai Solaris', 2020, 1400000.00, 1, 2, 'Z94CB41BAER123457'),
+(6, 'Skoda Octavia', 2021, 1800000.00, 2, 2, 'TMBJG9NE1L0123459'),
+(7, 'Nissan Qashqai', 2019, 2000000.00, 1, 2, 'SJNFDAJ11U1234560'),
+(8, 'Ford Focus', 2018, 1300000.00, 2, 2, 'WF0FXXGCDP4J12345');
+
+-- ============================================
+-- ЗАЯВКИ НА КРЕДИТ
+-- ============================================
+
+-- Заявка 1: Одобрена
+INSERT INTO mikro.loan_applications (loan_id, loan_amount, loan_terms_id, submission_date, borrower_id, administrator_id, assistant_id, car_id, loan_application_status_id) VALUES
+(1, 2000000.00, 3, '2024-01-20', 1, 1, 1, 1, 2);
+
+-- Заявка 2: Одобрена
+INSERT INTO mikro.loan_applications (loan_id, loan_amount, loan_terms_id, submission_date, borrower_id, administrator_id, assistant_id, car_id, loan_application_status_id) VALUES
+(2, 1500000.00, 2, '2024-02-10', 2, 1, 1, 2, 2);
+
+-- Заявка 3: Отклонена
+INSERT INTO mikro.loan_applications (loan_id, loan_amount, loan_terms_id, submission_date, borrower_id, administrator_id, assistant_id, car_id, loan_application_status_id) VALUES
+(3, 1000000.00, 1, '2024-02-15', 3, 2, 2, 3, 3);
+
+-- Заявка 4: Новая
+INSERT INTO mikro.loan_applications (loan_id, loan_amount, loan_terms_id, submission_date, borrower_id, administrator_id, assistant_id, car_id, loan_application_status_id) VALUES
+(4, 1300000.00, 4, '2024-03-01', 4, 1, 1, 4, 1);
+
+-- Заявка 5: Одобрена
+INSERT INTO mikro.loan_applications (loan_id, loan_amount, loan_terms_id, submission_date, borrower_id, administrator_id, assistant_id, car_id, loan_application_status_id) VALUES
+(5, 1200000.00, 3, '2024-03-05', 5, 2, 2, 5, 2);
+
+-- Заявка 6: На рассмотрении
+INSERT INTO mikro.loan_applications (loan_id, loan_amount, loan_terms_id, submission_date, borrower_id, administrator_id, assistant_id, car_id, loan_application_status_id) VALUES
+(6, 1400000.00, 2, '2024-03-10', 6, 1, 1, 6, 4);
+
+-- Заявка 7: Требует уточнения
+INSERT INTO mikro.loan_applications (loan_id, loan_amount, loan_terms_id, submission_date, borrower_id, administrator_id, assistant_id, car_id, loan_application_status_id) VALUES
+(7, 1700000.00, 5, '2024-03-12', 7, 2, 2, 7, 5);
+
+-- Заявка 8: Новая
+INSERT INTO mikro.loan_applications (loan_id, loan_amount, loan_terms_id, submission_date, borrower_id, administrator_id, assistant_id, car_id, loan_application_status_id) VALUES
+(8, 1100000.00, 1, '2024-03-15', 8, 1, 1, 8, 1);
+
+-- ============================================
+-- ОДОБРЕННЫЕ ЗАЙМЫ
+-- ============================================
+
+INSERT INTO mikro.approved_loans (loan_id, loan_amount, approved_loan_status_id, approval_date) VALUES
+(1, 2000000.00, 1, '2024-01-25'),  -- Активный
+(2, 1500000.00, 1, '2024-02-15'),  -- Активный
+(5, 1200000.00, 1, '2024-03-10');  -- Активный
+
+-- ============================================
+-- ОТКЛОНЕННЫЕ ЗАЯВКИ
+-- ============================================
+
+INSERT INTO mikro.rejections (loan_id, rejection_date, rejection_status_id) VALUES
+(3, '2024-02-20', 2);  -- Недостаточный доход
+
+-- ============================================
+-- ПЛАТЕЖИ
+-- ============================================
+
+-- Платежи по займу 1
+INSERT INTO mikro.payments (payment_id, loan_id, payment_amount, payment_date) VALUES
+(1, 1, 68500.00, '2024-02-25'),  -- 1-й платеж
+(2, 1, 68500.00, '2024-03-25'),  -- 2-й платеж
+(3, 1, 68500.00, '2024-04-25');  -- 3-й платеж
+
+-- Платежи по займу 2
+INSERT INTO mikro.payments (payment_id, loan_id, payment_amount, payment_date) VALUES
+(4, 2, 73400.00, '2024-03-15'),  -- 1-й платеж
+(5, 2, 73400.00, '2024-04-15');  -- 2-й платеж
+
+-- Платеж по займу 5
+INSERT INTO mikro.payments (payment_id, loan_id, payment_amount, payment_date) VALUES
+(6, 5, 42200.00, '2024-04-10');  -- 1-й платеж
+
+-- ============================================
+-- ОБНОВЛЕНИЕ СТАТУСОВ АВТОМОБИЛЕЙ
+-- ============================================
+
+-- Авто, взятые в залог
+UPDATE mikro.car_registry SET car_status_id = 1 WHERE car_id IN (1, 2, 5);
+
+-- ============================================
+-- ТЕСТОВЫЕ ЗАПРОСЫ ДЛЯ ПРОВЕРКИ
+-- ============================================
+
+-- Проверка количества записей
+SELECT 
+    (SELECT COUNT(*) FROM mikro.borrowers) as borrowers_count,
+    (SELECT COUNT(*) FROM mikro.car_registry) as cars_count,
+    (SELECT COUNT(*) FROM mikro.loan_applications) as applications_count,
+    (SELECT COUNT(*) FROM mikro.approved_loans) as approved_loans_count,
+    (SELECT COUNT(*) FROM mikro.payments) as payments_count;
+
+-- Информация об одобренных займах
+SELECT 
+    al.loan_id,
+    b.fio as borrower,
+    cr.model as car_model,
+    al.loan_amount,
+    als.status_name,
+    al.approval_date
+FROM mikro.approved_loans al
+JOIN mikro.loan_applications la ON al.loan_id = la.loan_id
+JOIN mikro.borrowers b ON la.borrower_id = b.borrower_id
+JOIN mikro.car_registry cr ON la.car_id = cr.car_id
+JOIN mikro.approved_loan_status als ON al.approved_loan_status_id = als.approved_loan_status_id
+ORDER BY al.approval_date DESC;
+
+-- ============================================
+-- СКРИПТ УСПЕШНО ВЫПОЛНЕН
+-- ============================================
+
+SELECT 'БАЗА ДАННЫХ УСПЕШНО ЗАПОЛНЕНА ТЕСТОВЫМИ ДАННЫМИ!' as message;
+
+
+Логины для входа:
+- admin / Password123!
+- appraiser / Password123!
+- assistant / Password123!
+
